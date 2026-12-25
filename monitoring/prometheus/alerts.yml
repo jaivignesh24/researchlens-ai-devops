@@ -1,0 +1,52 @@
+groups:
+  - name: researchlens_alerts
+    rules:
+      - alert: ResearchLensBackendDown
+        expr: up{job="researchlens-backend"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "ResearchLens-AI backend is unreachable"
+          description: "Prometheus has failed to scrape backend:8000/metrics for more than 1 minute."
+
+      - alert: ResearchLensHighHttpErrorRate
+        expr: |
+          (
+            sum(rate(research_lens_http_requests_total{status=~"5.."}[5m]))
+            /
+            clamp_min(sum(rate(research_lens_http_requests_total[5m])), 0.001)
+          ) > 0.05
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "ResearchLens-AI HTTP 5xx error rate exceeds 5%"
+          description: "More than 5% of API requests returned HTTP 5xx over the last 5 minutes."
+
+      - alert: ResearchLensSlowAnalysisPipeline
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (rate(research_lens_analysis_duration_seconds_bucket[10m]))
+          ) > 60
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "ResearchLens-AI p95 analysis latency exceeds 60s"
+          description: "The 6-agent pipeline p95 duration has exceeded 60 seconds over the last 10 minutes."
+
+      - alert: ResearchLensHighUnsupportedClaims
+        expr: |
+          (
+            sum(rate(research_lens_verification_sentences_total{supported="false"}[15m]))
+            /
+            clamp_min(sum(rate(research_lens_verification_sentences_total[15m])), 0.001)
+          ) > 0.5
+        for: 10m
+        labels:
+          severity: info
+        annotations:
+          summary: "Over 50% of generated summary sentences lack evidence support"
+          description: "Review LLM prompts, embedding quality, or SUPPORT_THRESHOLD configuration."

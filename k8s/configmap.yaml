@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: researchlens-config
+  namespace: research-lens
+data:
+  APP_ENV: "production"
+  APP_VERSION: "1.1.0"
+  LOG_LEVEL: "INFO"
+  GEMINI_MODEL: "gemini-1.5-flash"
+  EMBED_BACKEND: "hash"
+  EMBED_MODEL: "sentence-transformers/all-MiniLM-L6-v2"
+  CHUNK_WORDS: "180"
+  CHUNK_OVERLAP: "30"
+  SUPPORT_THRESHOLD: "0.35"
+  GAP_CLUSTER_SIM: "0.45"
+  ENABLE_METRICS: "true"
+  MAX_UPLOAD_FILES: "10"
+  MAX_FILE_SIZE_MB: "25"
+  DATA_DIR: "/app/data"
+  REPORT_DIR: "/app/reports"
+  DB_PATH: "/app/data/research_lens.db"
+  API_URL: "http://researchlens-backend:8000"

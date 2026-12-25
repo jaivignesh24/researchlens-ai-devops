@@ -1,0 +1,51 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: researchlens-backend-netpol
+  namespace: research-lens
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: researchlens-backend
+  policyTypes:
+    - Ingress
+  ingress:
+    # Allow requests from the Streamlit frontend in the same namespace
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: researchlens-frontend
+      ports:
+        - protocol: TCP
+          port: 8000
+    # Allow requests from ingress-nginx and Prometheus monitoring namespaces
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - protocol: TCP
+          port: 8000
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: researchlens-frontend-netpol
+  namespace: research-lens
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: researchlens-frontend
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+      ports:
+        - protocol: TCP
+          port: 8501

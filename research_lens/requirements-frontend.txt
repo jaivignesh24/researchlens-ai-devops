@@ -1,0 +1,3 @@
+# Lean frontend dependencies
+streamlit>=1.34,<2.0
+requests>=2.31,<3.0

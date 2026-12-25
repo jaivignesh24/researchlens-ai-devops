@@ -1,0 +1,12 @@
+# Lean backend dependencies (default container image; fast build without CUDA/PyTorch)
+fastapi>=0.110,<1.0
+uvicorn[standard]>=0.29,<1.0
+python-multipart>=0.0.9
+pymupdf>=1.24
+numpy>=1.26,<3.0
+faiss-cpu>=1.8
+langgraph>=0.2
+google-generativeai>=0.7
+networkx>=3.2
+prometheus-client>=0.20
+python-json-logger>=2.0

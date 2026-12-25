@@ -1,0 +1,20 @@
+# Development override: live source bind mounts & FastAPI auto-reload.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+
+services:
+  backend:
+    environment:
+      APP_ENV: development
+      LOG_LEVEL: DEBUG
+    read_only: false
+    volumes:
+      - ./research_lens/app:/app/app
+      - researchlens_data:/app/data
+      - researchlens_reports:/app/reports
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+
+  frontend:
+    read_only: false
+    volumes:
+      - ./research_lens/frontend:/app/frontend
+    command: ["streamlit", "run", "frontend/streamlit_app.py", "--server.port=8501", "--server.address=0.0.0.0", "--server.headless=true", "--server.runOnSave=true"]

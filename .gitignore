@@ -1,0 +1,50 @@
+# Python & packaging
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Environment variables, API keys & secrets (NEVER commit!)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+k8s/secret.yaml
+k8s/secrets.yaml
+terraform/*.tfvars
+!terraform/terraform.tfvars.example
+terraform/.terraform/
+terraform/*.tfstate
+terraform/*.tfstate.*
+
+# Uploaded private PDFs & runtime generated data/reports
+research_lens/data/*.db
+research_lens/data/*.db-journal
+research_lens/data/*.db-wal
+research_lens/data/*.db-shm
+research_lens/data/**/*.pdf
+research_lens/reports/*.md
+research_lens/reports/*.tmp
+!research_lens/data/papers/.gitkeep
+!research_lens/reports/.gitkeep
+*.log
+
+# IDE, OS & temp files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+*.swp

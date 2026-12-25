@@ -1,0 +1,22 @@
+# HorizontalPodAutoscaler for the stateless Streamlit frontend.
+# Note: The backend defaults to 1 replica because SQLite uses a ReadWriteOnce PVC.
+# Once migrated to PostgreSQL + shared object storage, duplicate this HPA for researchlens-backend.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: researchlens-frontend-hpa
+  namespace: research-lens
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: researchlens-frontend
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
