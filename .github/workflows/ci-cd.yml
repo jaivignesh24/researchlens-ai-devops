@@ -159,7 +159,7 @@ jobs:
       - name: Generate Docker Hub tags & labels
         id: meta
         if: steps.dockerhub.outputs.enabled == 'true'
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.repo }}
           tags: |
