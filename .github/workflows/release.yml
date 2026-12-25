@@ -44,7 +44,7 @@ jobs:
             type=raw,value=latest
 
       - name: Build and push release image to Docker Hub
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./research_lens
           file: ./research_lens/Dockerfile
