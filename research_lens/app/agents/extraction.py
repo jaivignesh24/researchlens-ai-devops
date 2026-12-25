@@ -1,6 +1,6 @@
 """Agent 1: Information Extraction. Title, keywords, objectives, methods, results, limitations."""
-from collections import Counter
 import re
+from collections import Counter
 
 STOP = set(
     "the and for with that this from are was were which have has not but can been their these using used use "
@@ -68,7 +68,7 @@ def extract_title(text: str, fallback_name: str) -> str:
         if _BOILERPLATE_TITLE_RE.search(cleaned) or "@" in cleaned:
             continue
         return cleaned[:150]
-    first = next((l.strip() for l in text.split("\n") if len(l.strip()) > 8), fallback_name)
+    first = next((line.strip() for line in text.split("\n") if len(line.strip()) > 8), fallback_name)
     return first[:150]
 
 

@@ -1,6 +1,6 @@
 """Agent 2: Summarization. LLM summary when a key exists, else extractive (top-scored sentences)."""
-from collections import Counter
 import re
+from collections import Counter
 
 from .. import llm
 from .extraction import STOP, sentences

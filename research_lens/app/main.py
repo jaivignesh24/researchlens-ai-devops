@@ -142,7 +142,8 @@ async def analyze_papers(project_title: str = Form(...), files: list[UploadFile]
         raise HTTPException(400, f"Upload between 1 and {config.MAX_UPLOAD_FILES} PDF files.")
 
     papers, errors = [], []
-    seen_hashes: dict[str, str] = {}
+    seen_file_hashes: dict[str, str] = {}
+    seen_text_hashes: dict[str, str] = {}
     for f in files:
         safe_name = sanitize_filename(f.filename)
         if not safe_name.lower().endswith(".pdf"):
@@ -160,9 +161,9 @@ async def analyze_papers(project_title: str = Form(...), files: list[UploadFile]
             PAPERS_PROCESSED_TOTAL.labels(status="rejected").inc()
             continue
 
-        digest = hashlib.sha256(content).hexdigest()
-        if digest in seen_hashes:
-            errors.append(f"{safe_name}: duplicate of {seen_hashes[digest]} (skipped)")
+        file_digest = hashlib.sha256(content).hexdigest()
+        if file_digest in seen_file_hashes:
+            errors.append(f"{safe_name}: duplicate of {seen_file_hashes[file_digest]} (skipped)")
             PAPERS_PROCESSED_TOTAL.labels(status="rejected").inc()
             continue
 
@@ -172,8 +173,14 @@ async def analyze_papers(project_title: str = Form(...), files: list[UploadFile]
                 tmp.write(content)
                 tmp_path = tmp.name
             paper = await run_in_threadpool(paper_from_pdf, tmp_path, safe_name)
+            text_digest = hashlib.sha256(paper["text"].lower().encode("utf-8")).hexdigest()
+            if text_digest in seen_text_hashes:
+                errors.append(f"{safe_name}: duplicate content of {seen_text_hashes[text_digest]} (skipped)")
+                PAPERS_PROCESSED_TOTAL.labels(status="rejected").inc()
+                continue
             papers.append(paper)
-            seen_hashes[digest] = safe_name
+            seen_file_hashes[file_digest] = safe_name
+            seen_text_hashes[text_digest] = safe_name
             PAPERS_PROCESSED_TOTAL.labels(status="accepted").inc()
         except Exception as exc:  # a bad file must not stop the others
             errors.append(f"{safe_name}: {exc}")

@@ -4,8 +4,8 @@ from threading import Lock
 CONTENT_TYPE_LATEST = "text/plain; version=0.0.4; charset=utf-8"
 
 try:
+    from prometheus_client import CONTENT_TYPE_LATEST as _PROM_CONTENT_TYPE
     from prometheus_client import (
-        CONTENT_TYPE_LATEST as _PROM_CONTENT_TYPE,
         CollectorRegistry,
         Counter,
         Gauge,

@@ -1,5 +1,5 @@
 """Agent 3: Relevance Ranking. Cosine similarity between the project title and each paper."""
-from ..vector_store import embed, cosine
+from ..vector_store import cosine, embed
 
 
 def run(state):

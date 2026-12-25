@@ -1,9 +1,9 @@
 """Structured JSON logging with per-request correlation IDs."""
-from contextvars import ContextVar
-from datetime import datetime, timezone
 import json
 import logging
 import sys
+from contextvars import ContextVar
+from datetime import datetime, timezone
 
 from . import config
 

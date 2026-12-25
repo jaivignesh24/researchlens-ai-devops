@@ -5,7 +5,6 @@ import os
 import tempfile
 
 import numpy as np
-
 from app.logging_config import JsonLogFormatter, request_id_var
 from app.metrics import render_metrics
 from app.pdf_processor import chunk_text, clean, is_pdf_bytes, paper_from_text, sanitize_filename
