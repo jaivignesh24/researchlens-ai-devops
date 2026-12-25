@@ -10,6 +10,8 @@ try:
         Counter,
         Gauge,
         Histogram,
+        PlatformCollector,
+        ProcessCollector,
         generate_latest,
     )
 
@@ -48,6 +50,22 @@ class _FallbackMetric:
 
 if _PROM_AVAILABLE:
     REGISTRY = CollectorRegistry(auto_describe=True)
+    # Expose backend CPU, RSS memory, open FDs, and Python runtime info
+    try:
+        ProcessCollector(registry=REGISTRY)
+    except Exception:
+        pass
+    try:
+        PlatformCollector(registry=REGISTRY)
+    except Exception:
+        pass
+
+    BACKEND_HEALTHY = Gauge(
+        "research_lens_backend_healthy",
+        "Backend readiness status (1 = healthy storage & API, 0 = degraded).",
+        registry=REGISTRY,
+    )
+    BACKEND_HEALTHY.set(1)
 
     HTTP_REQUESTS_TOTAL = Counter(
         "research_lens_http_requests_total",
@@ -105,6 +123,7 @@ if _PROM_AVAILABLE:
     )
 else:
     REGISTRY = None
+    BACKEND_HEALTHY = _FallbackMetric()
     HTTP_REQUESTS_TOTAL = _FallbackMetric()
     HTTP_REQUEST_DURATION_SECONDS = _FallbackMetric()
     ANALYSES_TOTAL = _FallbackMetric()

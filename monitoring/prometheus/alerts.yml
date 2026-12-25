@@ -10,6 +10,15 @@ groups:
           summary: "ResearchLens-AI backend is unreachable"
           description: "Prometheus has failed to scrape backend:8000/metrics for more than 1 minute."
 
+      - alert: ResearchLensBackendUnhealthy
+        expr: research_lens_backend_healthy == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "ResearchLens-AI backend storage/readiness is degraded"
+          description: "The backend reported research_lens_backend_healthy == 0 for over 1 minute."
+
       - alert: ResearchLensHighHttpErrorRate
         expr: |
           (
@@ -50,3 +59,30 @@ groups:
         annotations:
           summary: "Over 50% of generated summary sentences lack evidence support"
           description: "Review LLM prompts, embedding quality, or SUPPORT_THRESHOLD configuration."
+
+      - alert: ResearchLensHighCpuUsage
+        expr: (100 - (avg(rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100)) > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Host CPU usage exceeds 85%"
+          description: "Sustained CPU utilization on the host machine is above 85% for 5 minutes."
+
+      - alert: ResearchLensHighMemoryUsage
+        expr: ((1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100) > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Host memory usage exceeds 85%"
+          description: "Sustained memory utilization on the host machine is above 85% for 5 minutes."
+
+      - alert: ResearchLensContainerDown
+        expr: (time() - container_last_seen{name=~"researchlens-(backend|frontend|nginx)"}) > 60
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Core ResearchLens-AI container is stale or stopped"
+          description: "Container {{ $labels.name }} has not been reported by cAdvisor for over 60 seconds."

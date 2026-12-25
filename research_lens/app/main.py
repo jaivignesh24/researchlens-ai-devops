@@ -17,6 +17,7 @@ from .graph import analyze
 from .llm import llm_mode
 from .logging_config import configure_logging, request_id_var
 from .metrics import (
+    BACKEND_HEALTHY,
     HTTP_REQUEST_DURATION_SECONDS,
     HTTP_REQUESTS_TOTAL,
     PAPERS_PROCESSED_TOTAL,
@@ -116,6 +117,7 @@ def liveness():
 @app.get("/health/ready")
 def readiness():
     storage_ok, detail = store.healthcheck()
+    BACKEND_HEALTHY.set(1 if storage_ok else 0)
     if not storage_ok:
         raise HTTPException(503, {"status": "not_ready", "storage": detail})
     return {"status": "ready", "storage": "ok"}
@@ -125,6 +127,8 @@ def readiness():
 def metrics():
     if not config.ENABLE_METRICS:
         raise HTTPException(404, "Metrics endpoint disabled")
+    storage_ok, _ = store.healthcheck()
+    BACKEND_HEALTHY.set(1 if storage_ok else 0)
     payload, content_type = render_metrics()
     return Response(content=payload, media_type=content_type)
 

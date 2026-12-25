@@ -97,6 +97,7 @@ Tagged releases matching `v*.*.*` trigger `.github/workflows/release.yml` to pub
 
 | Metric Name | Type | Labels | Purpose |
 |---|---|---|---|
+| `research_lens_backend_healthy` | Gauge | — | Backend readiness (`1` = healthy storage & API, `0` = degraded) |
 | `research_lens_http_requests_total` | Counter | `method`, `path`, `status` | Request volume & error rates (dynamic IDs normalized to `{rid}`) |
 | `research_lens_http_request_duration_seconds` | Histogram | `method`, `path` | API endpoint latency distribution |
 | `research_lens_analyses_total` | Counter | `status` | Completed pipeline runs (`success` / `error`) |
@@ -106,3 +107,5 @@ Tagged releases matching `v*.*.*` trigger `.github/workflows/release.yml` to pub
 | `research_lens_verification_sentences_total` | Counter | `supported` | Evidence verification outcomes (`true` / `false`) |
 | `research_lens_gaps_detected_total` | Counter | — | Cumulative research gaps surfaced |
 | `research_lens_active_analyses` | Gauge | — | In-flight multi-agent analysis count |
+
+Infrastructure & container metrics are collected on `monitoring_net` via **cAdvisor** (`container_cpu_usage_seconds_total`, `container_memory_working_set_bytes`, `container_last_seen`) and **node-exporter** (`node_cpu_seconds_total`, `node_memory_MemAvailable_bytes`, `node_memory_MemTotal_bytes`), plus backend process RSS/CPU via Prometheus `ProcessCollector` (`process_resident_memory_bytes`, `process_cpu_seconds_total`). On Kubernetes, `kube-prometheus-stack` replaces Compose's cAdvisor/node-exporter and scrapes `/metrics` via the pod annotations in `k8s/backend-deployment.yaml`.

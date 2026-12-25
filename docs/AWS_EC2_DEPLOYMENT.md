@@ -13,8 +13,8 @@ This guide walks you step by step through deploying **ResearchLens-AI** (Streaml
 3. Click **Launch instance** and configure:
    - **Name:** `researchlens-ai`
    - **AMI:** **Ubuntu Server 24.04 LTS (HVM), SSD Volume Type** (`64-bit x86`)
-   - **Instance type:** `t3.small` (2 vCPU, 2 GB RAM — recommended minimum for the full 5-container stack) or `t3.medium` (4 GB RAM — smoother if enabling `sentence-transformers` later)
-     - *Note:* `t2.micro`/`t3.micro` (1 GB RAM) may run out of memory with 5 containers running simultaneously.
+   - **Instance type:** `t3.small` (2 vCPU, 2 GB RAM — recommended minimum for the full 7-container stack including monitoring) or `t3.medium` (4 GB RAM — smoother if enabling `sentence-transformers` later)
+     - *Note:* `t2.micro`/`t3.micro` (1 GB RAM) may run out of memory with 7 containers running simultaneously.
    - **Key pair:** Click **Create new key pair** → name it `researchlens-key` → type **RSA** → format **`.pem`** → download and save it safely (e.g., `C:\Users\<you>\Downloads\researchlens-key.pem`). **Never commit this file to Git.**
    - **Storage:** Change root volume from 8 GB to **25–30 GiB (`gp3`)**.
 4. Under **Network settings → Firewall (security groups)**, create a new security group named `researchlens-sg` with these **Inbound rules**:
@@ -139,7 +139,7 @@ docker compose up -d --no-build
 docker compose up --build -d
 ```
 
-Check container status (wait ~30–60 seconds until all 5 show `healthy`):
+Check container status (wait ~30–60 seconds until all 7 show `healthy`):
 ```bash
 docker compose ps
 docker compose logs --tail=50 backend
