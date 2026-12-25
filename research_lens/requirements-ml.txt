@@ -1,4 +1,4 @@
 # Optional neural embeddings (enabled with Docker build arg: INSTALL_ML=true)
 --extra-index-url https://download.pytorch.org/whl/cpu
 torch>=2.2
-sentence-transformers>=2.7
+sentence-transformers>=6.3.0
