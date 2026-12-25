@@ -45,8 +45,8 @@ flowchart LR
 .
 ├── .github/
 │   ├── workflows/
-│   │   ├── ci-cd.yml          # Lint, Bandit SAST, pytest, Docker Buildx + Trivy, Compose smoke test, K8s validation
-│   │   └── release.yml        # Tag-triggered semver image release to GHCR
+│   │   ├── ci-cd.yml          # Lint, Bandit SAST, pytest, Docker Buildx + Trivy, Docker Hub push, Compose smoke test, EC2 deploy, K8s validation
+│   │   └── release.yml        # Tag-triggered semver image release to Docker Hub
 │   └── dependabot.yml         # Automated pip, Docker, and Actions updates
 ├── .dockerignore              # Root Docker build-context exclusions
 ├── .gitattributes             # Consistent LF/CRLF line endings across OSes
@@ -139,13 +139,26 @@ kubectl apply -k k8s
 kubectl -n research-lens get pods,svc,ingress,pvc
 ```
 
-### 5. Push to GitHub to Trigger CI/CD
+### 5. Push to GitHub & Configure CI/CD Secrets
 Create an empty repository on GitHub (do **not** initialize with a README or `.gitignore`), then run:
 ```bash
 git remote add origin https://github.com/<your-username>/<your-repo>.git
 git push -u origin main
 ```
-*(After creating your first commit locally — see `git log -1` to confirm your branch is clean.)*
+
+Optional GitHub Actions repository secrets (**Settings → Secrets and variables → Actions**):
+| Secret | Required For | Notes |
+|---|---|---|
+| `DOCKERHUB_USERNAME` | Docker Hub push & EC2 deploy | Your Docker Hub username |
+| `DOCKERHUB_TOKEN` | Docker Hub push (and private pulls) | Docker Hub Access Token (read/write) |
+| `EC2_HOST` | Automated AWS EC2 deploy | EC2 public IP or DNS |
+| `EC2_USER` | Automated AWS EC2 deploy | e.g., `ubuntu` |
+| `EC2_SSH_KEY` | Automated AWS EC2 deploy | Private `.pem` key contents |
+| `EC2_APP_DIR` | Optional | Default: `/opt/researchlens/app` |
+| `EC2_SSH_PORT` | Optional | Default: `22` |
+| `EC2_KNOWN_HOSTS` | Optional | Pinned host key line (recommended over `ssh-keyscan`) |
+
+*(If secrets are not set yet, lint, tests, Docker build, Trivy scan, Compose smoke test, and K8s validation still run, and Docker Hub push / EC2 deploy skip cleanly with a notice.)*
 
 ---
 

@@ -73,15 +73,16 @@ flowchart LR
 ```mermaid
 flowchart LR
     PUSH["git push / PR"] --> LINT["Lint & SAST (ruff, bandit, validate_project.py)"]
-    LINT --> TEST["Unit & API Tests (pytest + coverage)"]
+    LINT --> TEST["Install deps & pytest (+ coverage)"]
     LINT --> K8S["K8s Manifest Check (kustomize + dry-run)"]
     TEST --> BUILD["Docker Buildx Matrix (backend & frontend)"]
     BUILD --> TRIVY["Trivy Vulnerability Scan"]
-    TRIVY --> GHCR["Push to GHCR (main only)"]
-    TRIVY --> SMOKE["Docker Compose Smoke Test"]
+    TRIVY --> DH["Push to Docker Hub (main + secrets)"]
+    DH --> SMOKE["Docker Compose Smoke Test"]
+    SMOKE --> EC2["Automated AWS EC2 Deploy (main + secrets)"]
 ```
 
-Tagged releases matching `v*.*.*` trigger `.github/workflows/release.yml` to publish semantic-versioned container images to GHCR.
+Tagged releases matching `v*.*.*` trigger `.github/workflows/release.yml` to publish semantic-versioned container images to Docker Hub.
 
 ## 4. Kubernetes Deployment Topology
 

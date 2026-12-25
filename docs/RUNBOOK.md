@@ -97,7 +97,14 @@ kubectl -n research-lens rollout undo deployment/researchlens-frontend
 | K8s PVC stuck or Multi-Attach error | Backend scaled > 1 replica with SQLite RWO PVC | Keep `researchlens-backend` at `replicas: 1` with `strategy: Recreate` |
 | Docker build takes too long | `INSTALL_ML=true` pulling PyTorch | Leave default `INSTALL_ML=false` for fast offline hash-embedding builds |
 
-## 6. Cleanup
+## 6. GitHub Actions → Docker Hub → AWS EC2 Deployment
+Configure repository secrets in **Settings → Secrets and variables → Actions**:
+- **Docker Hub:** `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`
+- **AWS EC2:** `EC2_HOST`, `EC2_USER` (e.g., `ubuntu`), `EC2_SSH_KEY` (private `.pem`), optional `EC2_APP_DIR` (`/opt/researchlens/app`), `EC2_SSH_PORT` (`22`), `EC2_KNOWN_HOSTS`
+
+On the EC2 host (bootstrapped via `terraform/` or manually with Docker Compose v2), clone this repository into `/opt/researchlens/app`. Subsequent pushes to `main` automatically publish `sha-<commit>` + `latest` tags to Docker Hub, run the Compose smoke test, SSH into EC2, pull the exact `sha-<commit>` images, restart containers with `--no-build`, and probe `http://127.0.0.1:8000/health/ready`.
+
+## 7. Cleanup
 ```bash
 docker compose down            # preserves stored reports & Grafana data
 docker compose down -v         # deletes named volumes (destructive)
