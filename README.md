@@ -68,6 +68,7 @@ flowchart LR
 │   └── deploy.sh              # Linux/macOS deployment & rollback helper
 ├── docs/
 │   ├── ARCHITECTURE.md        # Detailed layered & pipeline diagrams
+│   ├── AWS_EC2_DEPLOYMENT.md  # Beginner-friendly AWS EC2 step-by-step deployment guide
 │   ├── DEVOPS_REPORT.md       # Academic project report
 │   ├── RUNBOOK.md             # Deployment, monitoring, troubleshooting, rollback
 │   └── VIVA_QA.md             # Viva examination Q&A guide
@@ -164,6 +165,7 @@ Optional GitHub Actions repository secrets (**Settings → Secrets and variables
 
 ## Documentation
 - [Architecture & Diagrams](docs/ARCHITECTURE.md)
+- [AWS EC2 Deployment Guide (Beginner-Friendly)](docs/AWS_EC2_DEPLOYMENT.md)
 - [Academic DevOps Project Report](docs/DEVOPS_REPORT.md)
 - [Operations Runbook](docs/RUNBOOK.md)
 - [Viva Q&A Guide](docs/VIVA_QA.md)

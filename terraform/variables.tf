@@ -42,3 +42,9 @@ variable "allowed_admin_cidrs" {
   description = "CIDRs permitted to access SSH and Grafana (set to your IP/32)"
   type        = list(string)
 }
+
+variable "dockerhub_username" {
+  description = "Optional Docker Hub username to pull prebuilt images instead of building on EC2"
+  type        = string
+  default     = ""
+}

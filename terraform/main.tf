@@ -104,11 +104,29 @@ resource "aws_instance" "researchlens_host" {
     apt-get update -y
     apt-get install -y ca-certificates curl git
     curl -fsSL https://get.docker.com | sh
+    systemctl enable --now docker
     usermod -aG docker ubuntu
     mkdir -p /opt/researchlens
     git clone "${var.repo_url}" /opt/researchlens/app
+    chown -R ubuntu:ubuntu /opt/researchlens
     cd /opt/researchlens/app
-    EMBED_BACKEND=hash docker compose up --build -d
+
+    if [ ! -f .env ]; then
+      cp research_lens/.env.example .env
+      chmod 600 .env
+      chown ubuntu:ubuntu .env
+      sed -i 's/^EMBED_BACKEND=.*/EMBED_BACKEND=hash/' .env
+      if [ -n "${var.dockerhub_username}" ]; then
+        printf '\nBACKEND_IMAGE=%s/researchlens-backend:latest\nFRONTEND_IMAGE=%s/researchlens-frontend:latest\n' \
+          "${var.dockerhub_username}" "${var.dockerhub_username}" >> .env
+      fi
+    fi
+
+    if [ -n "${var.dockerhub_username}" ]; then
+      su - ubuntu -c "cd /opt/researchlens/app && docker compose pull backend frontend && docker compose up -d --no-build"
+    else
+      su - ubuntu -c "cd /opt/researchlens/app && docker compose up --build -d"
+    fi
   EOF
 
   tags = {
