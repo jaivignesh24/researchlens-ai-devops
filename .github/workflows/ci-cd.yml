@@ -116,7 +116,7 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       - name: Build Docker image locally (for Trivy scan)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./research_lens
           file: ./research_lens/Dockerfile
@@ -168,7 +168,7 @@ jobs:
 
       - name: Publish Docker image to Docker Hub
         if: steps.dockerhub.outputs.enabled == 'true'
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./research_lens
           file: ./research_lens/Dockerfile
