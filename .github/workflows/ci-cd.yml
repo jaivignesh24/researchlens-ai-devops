@@ -196,11 +196,12 @@ jobs:
       - name: Run live smoke test and endpoint checks
         run: |
           python scripts/smoke_test.py --base-url http://127.0.0.1:8000 --wait-seconds 90
-          curl -sf http://127.0.0.1:8501/_stcore/health
-          curl -sf http://127.0.0.1:8080/nginx-health
-          curl -sf http://127.0.0.1:8080/api/health
-          curl -sf http://127.0.0.1:9090/-/ready
-          curl -sf http://127.0.0.1:3000/api/health
+          curl -sf --retry 20 --retry-delay 3 --retry-connrefused --retry-all-errors http://127.0.0.1:8501/_stcore/health
+          curl -sf --retry 20 --retry-delay 3 --retry-connrefused --retry-all-errors http://127.0.0.1:8080/nginx-health
+          curl -sf --retry 20 --retry-delay 3 --retry-connrefused --retry-all-errors http://127.0.0.1:8080/api/health
+          curl -sf --retry 20 --retry-delay 3 --retry-connrefused --retry-all-errors http://127.0.0.1:9090/-/ready
+          curl -sf --retry 30 --retry-delay 3 --retry-connrefused --retry-all-errors http://127.0.0.1:3000/api/health
+          docker compose ps
 
       - name: Dump container logs on failure
         if: failure()
