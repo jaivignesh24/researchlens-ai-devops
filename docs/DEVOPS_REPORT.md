@@ -52,19 +52,19 @@ Inspection of `research_lens/` revealed concrete production issues that were res
    - Kubernetes via Kustomize (`k8s/`) including Namespace, ConfigMap, secret template, PVCs, Deployments, Services, Ingress, HPA (stateless frontend), PDB, and NetworkPolicies.
    - Optional AWS EC2 + Security Group Terraform template (`terraform/`) with IMDSv2 enforcement and encrypted root volume.
 7. **Operate & Maintain:** `Makefile`, PowerShell (`scripts/deploy.ps1`), and Bash (`scripts/deploy.sh` including image-tag rollback) scripts plus `docs/RUNBOOK.md`.
-8. **Monitor & Alert:** Prometheus (`monitoring/prometheus/prometheus.yml` and `alerts.yml`) scrapes `/metrics` every 10s; Grafana (`monitoring/grafana/`) auto-provisions the datasource and a 10-panel `ResearchLens-AI Overview` dashboard covering availability, active runs, HTTP rate/p95 latency, per-agent latency, pipeline p50/p95, paper outcomes, gaps detected, and verification ratios.
+8. **Monitor & Alert:** Prometheus (`monitoring/prometheus/prometheus.yml` and `alerts.yml`) scrapes `backend:8000/metrics`, `cadvisor:8080/metrics`, and `node-exporter:9100/metrics` and evaluates 8 alert rules; Grafana (`monitoring/grafana/`) auto-provisions the datasource and a 14-panel `ResearchLens-AI Overview` dashboard covering availability, backend health, container status, host/container CPU & memory, process RSS, HTTP rate, per-agent p95 latency, and verification ratios.
 
 ## 6. Security Controls (DevSecOps)
-- No secrets committed; `k8s/secret.example.yaml` and `.env.example` contain placeholders only.
-- Non-root UID `10001`, `read_only` root filesystems, `cap_drop: [ALL]`, `no-new-privileges: true`, and seccomp `RuntimeDefault` in Kubernetes.
+- No secrets committed; `k8s/secret.example.yaml` and `.env.example` contain placeholders only; EC2 `.env` is enforced at mode `600`.
+- Non-root UID `10001`, `read_only` root filesystems, `cap_drop: [ALL]`, `no-new-privileges: true`, segmented Docker networks (`edge_net` / `monitoring_net`), and seccomp `RuntimeDefault` in Kubernetes.
 - Static analysis (`bandit`) in CI, container vulnerability scanning (`trivy-action`), and weekly Dependabot updates.
-- Nginx restricts `/api/metrics` to RFC1918/loopback CIDRs; Kubernetes `NetworkPolicy` enforces least-privilege ingress.
-- Strict request guardrails: PDF header check, size cap, path-traversal prevention, and security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`).
+- Nginx restricts `/api/metrics` to RFC1918/loopback CIDRs; AWS Security Group exposes only port `80` publicly (and `22`/`3000` to admin IP); Kubernetes `NetworkPolicy` enforces least-privilege ingress.
+- Strict request guardrails: PDF header check, size cap, SHA-256 duplicate deduplication, path-traversal prevention, and security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`).
 
 ## 7. Verification Scope & Honest Status
-Verification executed in the development environment is distinguished from steps that require container/cluster tooling:
-- **Verified locally (Python 3.13):** Static syntax/YAML/JSON/metric cross-reference validation (`scripts/validate_project.py`) and core pipeline/agent/infrastructure unit tests.
-- **Requires Docker / Kubernetes / GitHub Actions runtime:** Building `research_lens/Dockerfile` (`backend` and `frontend` targets), running `docker compose up --build`, live HTTP smoke test against containers, `kubectl apply -k k8s`, Trivy image scan, and Terraform `plan`/`apply`. Exact commands for each live stage are provided in `docs/RUNBOOK.md`.
+See [docs/TESTING_AND_SUBMISSION.md](TESTING_AND_SUBMISSION.md) for the full Phase 8 test matrix and college screenshots checklist:
+- **Verified locally (Python 3.13.5):** Static validation (`scripts/validate_project.py`), 16/16 unit/agent/core tests, PDF generation & `pypdf` extraction, local HTTP health/metrics/report/DELETE contracts, live Streamlit ↔ backend `AppTest` integration (0 deprecation warnings), Grafana 14-panel overlap/UID audit, 8 alert rules, and Terraform brace/variable audit.
+- **Requires Docker / GitHub Actions / AWS / Kubernetes runtime:** Building `research_lens/Dockerfile` (`backend` and `frontend` targets), running the 7-container `docker compose up --build -d` stack, executing `tests/test_api.py` (`fastapi`/`httpx`/`pymupdf`), live Prometheus/Grafana scraping, GitHub Actions CI/CD push to Docker Hub, AWS EC2 deployment ([docs/AWS_EC2_DEPLOYMENT.md](AWS_EC2_DEPLOYMENT.md)), and `kubectl apply -k k8s`.
 
 ## 8. Limitations & Future Scope
 - **Multi-replica backend persistence:** SQLite on `ReadWriteOnce` PVC limits the backend Deployment to 1 replica (`strategy: Recreate`). Migrating to PostgreSQL and S3-compatible object storage enables horizontal backend scaling via HPA.

@@ -31,9 +31,11 @@ flowchart TB
         MD["Markdown Reports (/app/reports/*.md)"]
     end
 
-    subgraph Obs["Observability Stack"]
-        PROM["Prometheus :9090 (Scrape + Alerts)"]
-        GRAF["Grafana :3000 (Provisioned Dashboard)"]
+    subgraph Obs["Observability Stack (monitoring_net)"]
+        CAD["cAdvisor (Container CPU/RAM/Status)"]
+        NE["node-exporter (Host CPU/RAM)"]
+        PROM["Prometheus :9090 (Scrape + 8 Alerts)"]
+        GRAF["Grafana :3000 (14-Panel Dashboard)"]
     end
 
     B --> NGX
@@ -47,6 +49,8 @@ flowchart TB
     BE --> SQL
     BE --> MD
     PROM -->|"GET /metrics (10s)"| BE
+    PROM -->|"GET /metrics (15s)"| CAD
+    PROM -->|"GET /metrics (15s)"| NE
     GRAF --> PROM
 ```
 
