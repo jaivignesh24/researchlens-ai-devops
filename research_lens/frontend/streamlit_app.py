@@ -56,7 +56,7 @@ def render_analysis(d: dict):
             {"Rank": i, "Paper": r["name"], "Relevance Score": r["score"]}
             for i, r in enumerate(d.get("ranking", []), 1)
         ]
-        st.dataframe(ranked_rows, use_container_width=True, hide_index=True)
+        st.dataframe(ranked_rows, width="stretch", hide_index=True)
 
     with t2:
         for pid, checks in d.get("verification", {}).items():
@@ -95,7 +95,7 @@ def render_analysis(d: dict):
                             st.caption("Not found")
 
     with t3:
-        st.dataframe(d.get("comparison", []), use_container_width=True, hide_index=True)
+        st.dataframe(d.get("comparison", []), width="stretch", hide_index=True)
 
     with t4:
         gaps = d.get("gaps", [])
@@ -110,7 +110,7 @@ def render_analysis(d: dict):
     if timings:
         with st.expander("Pipeline timings (ms)"):
             timing_rows = [{"Agent": k, "Duration (ms)": v} for k, v in timings.items()]
-            st.dataframe(timing_rows, use_container_width=True, hide_index=True)
+            st.dataframe(timing_rows, width="stretch", hide_index=True)
 
     rid = d.get("id", "survey")
     st.download_button(
@@ -134,7 +134,7 @@ with st.sidebar:
         st.error("Backend unreachable")
         st.caption(f"API URL: `{API}`")
 
-    if st.button("Refresh status", use_container_width=True):
+    if st.button("Refresh status", width="stretch"):
         clear_sidebar_cache()
         st.rerun()
 
@@ -146,7 +146,7 @@ with st.sidebar:
     for item in history:
         col_open, col_del = st.columns([4, 1])
         label = f"{item['project_title'][:24]} ({item['id']})"
-        if col_open.button(label, key=f"hist_{item['id']}", use_container_width=True):
+        if col_open.button(label, key=f"hist_{item['id']}", width="stretch"):
             try:
                 resp = requests.get(f"{API}/reports/{item['id']}", timeout=15)
                 if resp.status_code == 200:

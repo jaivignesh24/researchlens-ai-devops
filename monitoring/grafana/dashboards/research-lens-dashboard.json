@@ -133,7 +133,7 @@
       "gridPos": { "h": 6, "w": 12, "x": 12, "y": 4 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
-        { "expr": "clamp_max((time() - container_last_seen{name=~\"researchlens-.*\"}), 60) < 60", "format": "table", "instant": true, "refId": "A" }
+        { "expr": "(time() - container_last_seen{name=~\"researchlens-.*\"}) < bool 60", "format": "table", "instant": true, "refId": "A" }
       ],
       "fieldConfig": {
         "defaults": {
