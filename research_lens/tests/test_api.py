@@ -158,6 +158,20 @@ def test_analyze_roundtrip_and_persistence(client):
     assert detail.status_code == 200
     assert detail.json()["id"] == rid
 
+    # RAG Q&A endpoint returns cited passages for valid questions
+    ask = client.post(
+        f"/ask/{rid}",
+        json={"question": "What are the limitations of generated claims?", "top_k": 3},
+    )
+    assert ask.status_code == 200, ask.text
+    ask_body = ask.json()
+    assert ask_body["mode"] in ("extractive", "gemini")
+    assert ask_body["answer"]
+    assert ask_body["citations"]
+    assert client.post(f"/ask/{rid}", json={"question": "   "}).status_code == 400
+    assert client.post("/ask/invalid!", json={"question": "hi"}).status_code == 400
+    assert client.post("/ask/deadbeef", json={"question": "hi"}).status_code == 404
+
     deleted = client.delete(f"/report/{rid}")
     assert deleted.status_code == 200
     assert client.get(f"/report/{rid}").status_code == 404

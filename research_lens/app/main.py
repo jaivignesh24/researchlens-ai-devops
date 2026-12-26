@@ -10,10 +10,13 @@ import uuid
 from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse, Response
+from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from . import config
+from .agents.extraction import sentences as split_sentences
 from .graph import analyze
+from .llm import generate as llm_generate
 from .llm import llm_mode
 from .logging_config import configure_logging, request_id_var
 from .metrics import (
@@ -26,14 +29,19 @@ from .metrics import (
 )
 from .pdf_processor import is_pdf_bytes, paper_from_pdf, sanitize_filename
 from .storage import ReportStore, is_valid_report_id
-from .vector_store import active_embedding_backend
+from .vector_store import VectorStore, active_embedding_backend
 
 configure_logging()
 logger = logging.getLogger("research_lens.api")
 
 _START_TIME = time.monotonic()
 _MAX_FILE_BYTES = config.MAX_FILE_SIZE_MB * 1024 * 1024
-_REPORT_ID_PATH_RE = re.compile(r"^(/reports?)/[a-f0-9]+$")
+_REPORT_ID_PATH_RE = re.compile(r"^(/reports?|/ask)/[a-f0-9]+$")
+
+
+class AskRequest(BaseModel):
+    question: str = Field(..., min_length=1, max_length=1000)
+    top_k: int = Field(default=4, ge=1, le=8)
 
 store = ReportStore()
 RESULTS: dict[str, dict] = {}  # kept empty (SQLite is source of truth) for backward import compat
@@ -208,6 +216,7 @@ async def analyze_papers(project_title: str = Form(...), files: list[UploadFile]
     out["errors"] = errors
 
     meta = store.save(rid, title, out)
+    store.save_chunks(rid, papers)
     logger.info(
         "analysis_completed",
         extra={"report_id": rid, "paper_count": len(papers), "gap_count": len(out["gaps"])},
@@ -240,6 +249,84 @@ def get_report(rid: str):
     if markdown is None:
         raise HTTPException(404, "Unknown report id")
     return markdown
+
+
+def _answer_from_chunks(question: str, chunks: list[dict], top_k: int) -> dict:
+    """Retrieve the most relevant passages and synthesize a cited answer (Gemini or extractive)."""
+    by_paper: dict[str, dict] = {}
+    for ch in chunks:
+        pid = ch["paper_id"]
+        entry = by_paper.setdefault(pid, {"id": pid, "name": ch["paper"], "chunks": []})
+        entry["chunks"].append(ch["text"])
+
+    vs = VectorStore()
+    for paper in by_paper.values():
+        vs.add_paper(paper)
+
+    hits = vs.search(question, k=top_k)
+    citations = [
+        {
+            "index": i,
+            "paper": h["paper"],
+            "score": round(float(h["score"]), 3),
+            "text": h["text"][:400],
+        }
+        for i, h in enumerate(hits, 1)
+    ]
+
+    context = "\n\n".join(f"[{c['index']}] ({c['paper']}): {c['text']}" for c in citations)
+    prompt = (
+        "Answer the user's question using ONLY the numbered research paper passages below. "
+        "Cite passages inline like [1], [2]. If the passages do not contain the answer, say so clearly.\n\n"
+        f"Question: {question}\n\nPassages:\n{context}"
+    )
+    reply = llm_generate(prompt)
+    if reply:
+        return {"answer": reply, "mode": "gemini", "citations": citations}
+
+    # Offline extractive synthesis: rank sentences inside retrieved passages by word overlap with question
+    q_words = set(re.findall(r"[a-z0-9]{3,}", question.lower()))
+    scored_sents = []
+    for c in citations:
+        for sent in split_sentences(c["text"]):
+            s_words = set(re.findall(r"[a-z0-9]{3,}", sent.lower()))
+            overlap = len(q_words & s_words)
+            scored_sents.append((overlap, c["score"], c["index"], c["paper"], sent))
+    scored_sents.sort(key=lambda x: (-x[0], -x[1]))
+
+    seen = set()
+    bullets = []
+    for _, _, idx, paper, sent in scored_sents:
+        if sent in seen:
+            continue
+        seen.add(sent)
+        bullets.append(f"- {sent} **[{idx}]** *({paper})*")
+        if len(bullets) == 3:
+            break
+
+    if bullets:
+        answer = "Based on the most relevant passages in your uploaded papers:\n\n" + "\n".join(bullets)
+    elif citations:
+        answer = f"Closest passage found **[{citations[0]['index']}]** *({citations[0]['paper']})*:\n\n{citations[0]['text']}"
+    else:
+        answer = "No relevant passages were found in the uploaded papers."
+    return {"answer": answer, "mode": "extractive", "citations": citations}
+
+
+@app.post("/ask/{rid}")
+async def ask_papers(rid: str, payload: AskRequest):
+    if not is_valid_report_id(rid):
+        raise HTTPException(400, "Invalid report id")
+    question = payload.question.strip()
+    if not question:
+        raise HTTPException(400, "Question must not be empty.")
+    if store.get(rid) is None:
+        raise HTTPException(404, "Unknown report id")
+    chunks = store.get_chunks(rid)
+    if not chunks:
+        raise HTTPException(409, "No indexed passages found for this report. Re-run analysis to enable Q&A.")
+    result = await run_in_threadpool(_answer_from_chunks, question, chunks, payload.top_k)
+    return {"report_id": rid, "question": question, **result}
 
 
 @app.delete("/report/{rid}")

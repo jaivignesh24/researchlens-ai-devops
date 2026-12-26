@@ -64,6 +64,20 @@ class ReportStore:
             conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_analyses_created_at ON analyses(created_at DESC)"
             )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS paper_chunks (
+                    report_id TEXT NOT NULL,
+                    paper_id TEXT NOT NULL,
+                    paper_name TEXT NOT NULL,
+                    chunk_id INTEGER NOT NULL,
+                    text TEXT NOT NULL
+                )
+                """
+            )
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_paper_chunks_rid ON paper_chunks(report_id)"
+            )
 
     def _report_path(self, rid: str) -> str:
         if not is_valid_report_id(rid):
@@ -160,10 +174,48 @@ class ReportStore:
             ).fetchall()
         return [dict(r) for r in rows]
 
+    def save_chunks(self, rid: str, papers: list[dict]) -> None:
+        """Persist document chunks so follow-up RAG Q&A survives server restarts."""
+        if not is_valid_report_id(rid):
+            raise ValueError("Invalid report id")
+        rows = [
+            (rid, p["id"], p["name"], idx, chunk)
+            for p in papers
+            for idx, chunk in enumerate(p.get("chunks", []))
+        ]
+        with self._lock, self._connect() as conn:
+            conn.execute("DELETE FROM paper_chunks WHERE report_id = ?", (rid,))
+            if rows:
+                conn.executemany(
+                    "INSERT INTO paper_chunks (report_id, paper_id, paper_name, chunk_id, text) "
+                    "VALUES (?, ?, ?, ?, ?)",
+                    rows,
+                )
+
+    def get_chunks(self, rid: str) -> list[dict]:
+        if not is_valid_report_id(rid):
+            return []
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT paper_id, paper_name, chunk_id, text FROM paper_chunks "
+                "WHERE report_id = ? ORDER BY paper_name, chunk_id",
+                (rid,),
+            ).fetchall()
+        return [
+            {
+                "paper_id": r["paper_id"],
+                "paper": r["paper_name"],
+                "chunk_id": r["chunk_id"],
+                "text": r["text"],
+            }
+            for r in rows
+        ]
+
     def delete(self, rid: str) -> bool:
         if not is_valid_report_id(rid):
             return False
         with self._lock, self._connect() as conn:
+            conn.execute("DELETE FROM paper_chunks WHERE report_id = ?", (rid,))
             cur = conn.execute("DELETE FROM analyses WHERE id = ?", (rid,))
             removed = cur.rowcount > 0
         path = self._report_path(rid)

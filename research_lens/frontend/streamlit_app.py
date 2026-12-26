@@ -50,7 +50,7 @@ def render_analysis(d: dict):
     extracted = d.get("extracted", {})
     summary_sources = d.get("summary_sources", {})
 
-    t1, t2, t3, t4 = st.tabs(["Ranking", "Summaries", "Comparison", "Research gaps"])
+    t1, t2, t3, t4, t5 = st.tabs(["Ranking", "Summaries", "Comparison", "Research gaps", "Ask AI (RAG Chat)"])
     with t1:
         ranked_rows = [
             {"Rank": i, "Paper": r["name"], "Relevance Score": r["score"]}
@@ -105,6 +105,48 @@ def render_analysis(d: dict):
             st.markdown(f"**{g['gap']}**  \nscore {g['score']}, papers: {', '.join(g['papers'])}")
             for e in g.get("evidence", [])[:3]:
                 st.caption(f"{e['paper']}: {e['quote']}")
+
+    with t5:
+        rid_chat = d.get("id")
+        st.caption("Ask questions across your uploaded papers using RAG retrieval (Gemini when configured, else cited extractive mode).")
+        all_chats = st.session_state.setdefault("chat_history", {})
+        history_items = all_chats.setdefault(rid_chat or "default", [])
+
+        for turn in history_items:
+            with st.chat_message("user"):
+                st.write(turn["question"])
+            with st.chat_message("assistant"):
+                st.write(turn["answer"])
+                st.caption(f"Mode: `{turn.get('mode', 'extractive')}`")
+                cits = turn.get("citations", [])
+                if cits:
+                    with st.expander("View cited source passages"):
+                        for c in cits:
+                            st.markdown(f"**[{c['index']}] {c['paper']}** *(score {c['score']})*")
+                            st.caption(c["text"])
+
+        with st.form(key=f"ask_form_{rid_chat}", clear_on_submit=True):
+            q = st.text_input(
+                "Ask a question about your research papers",
+                placeholder="e.g., What are the limitations covered across these papers?",
+            )
+            submitted = st.form_submit_button("Ask", disabled=not rid_chat)
+
+        if submitted and q.strip() and rid_chat:
+            with st.spinner("Searching passages and generating answer..."):
+                try:
+                    resp = requests.post(
+                        f"{API}/ask/{rid_chat}",
+                        json={"question": q.strip(), "top_k": 4},
+                        timeout=60,
+                    )
+                    if resp.status_code == 200:
+                        history_items.append(resp.json())
+                        st.rerun()
+                    else:
+                        st.error(resp.text)
+                except requests.RequestException as exc:
+                    st.error(f"Could not reach backend API at {API}: {exc}")
 
     timings = d.get("timings_ms", {})
     if timings:

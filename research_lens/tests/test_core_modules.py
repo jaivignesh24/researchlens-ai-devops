@@ -5,6 +5,7 @@ import os
 import tempfile
 
 import numpy as np
+
 from app.logging_config import JsonLogFormatter, request_id_var
 from app.metrics import render_metrics
 from app.pdf_processor import chunk_text, clean, is_pdf_bytes, paper_from_text, sanitize_filename
@@ -92,8 +93,16 @@ def test_sqlite_report_store_persists_across_instances():
         assert len(s2.list_recent()) == 1
         assert s2.healthcheck() == (True, "ok")
         assert not is_valid_report_id("../etc/passwd")
+
+        # Chunks persist across instances and are deleted with the parent report
+        s2.save_chunks(rid, [{"id": "11112222", "name": "alpha.pdf", "chunks": ["chunk one", "chunk two"]}])
+        loaded_chunks = s2.get_chunks(rid)
+        assert len(loaded_chunks) == 2
+        assert loaded_chunks[0]["paper"] == "alpha.pdf"
+
         assert s2.delete(rid) is True
         assert s2.get(rid) is None
+        assert s2.get_chunks(rid) == []
 
 
 def test_json_log_formatter_and_metrics_render():
