@@ -110,7 +110,7 @@ services:
       - edge_net
 
   cadvisor:
-    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    image: ghcr.io/google/cadvisor:0.55.1
     container_name: researchlens-cadvisor
     restart: unless-stopped
     volumes:
@@ -211,3 +211,5 @@ networks:
     driver: bridge
   monitoring_net:
     driver: bridge
+
+

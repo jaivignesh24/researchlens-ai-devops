@@ -48,3 +48,11 @@ Thumbs.db
 desktop.ini
 *.tmp
 *.swp
+
+# Local backup files
+docker-compose.backup.yml
+grafana_cloud_token.txt
+
+# Local Grafana Cloud configuration
+docker-compose.cloud.yml
+monitoring/prometheus/prometheus.cloud.yml

@@ -34,3 +34,5 @@ scrape_configs:
       - targets: ["node-exporter:9100"]
         labels:
           component: host
+
+
